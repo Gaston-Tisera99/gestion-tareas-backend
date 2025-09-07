@@ -3,6 +3,8 @@ package com.udemy.gestiontareas.gestion_tareas_backend.controllers;
 import com.udemy.gestiontareas.gestion_tareas_backend.entities.Tarea;
 import com.udemy.gestiontareas.gestion_tareas_backend.services.TareaService;
 import org.apache.coyote.Response;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +20,8 @@ import java.util.Optional;
 
 public class TareaController {
 
+    private static final Logger logger = LoggerFactory.getLogger(TareaController.class);
+
     @Autowired
     private TareaService tareaService;
 
@@ -30,11 +34,15 @@ public class TareaController {
     public ResponseEntity<Tarea> listarTareaPorId(@PathVariable Long id){
         Optional<Tarea> tarea = tareaService.getTareaById(id);
         return tarea.map(value ->ResponseEntity.ok().body(value))
-                .orElse(null);
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    @PostMapping
-    public ResponseEntity<Tarea> guardarTarea(@Validated @RequestBody Tarea tarea){
+    @PostMapping("/crear")
+    public ResponseEntity<Tarea> guardarTarea(@RequestBody Tarea tarea){
+     /*   if(tarea.getTitulo() == null || tarea.getDescripcion() == null || tarea.getCompletado() == null){
+                throw new IllegalArgumentException("Los valores titulos, descripcion o compleatado no puede ser nulos");
+        }*/
+            logger.info("Tarea a agregar: " + tarea);
             Tarea tareaGuardada = this.tareaService.createTarea(tarea);
             return ResponseEntity.status(HttpStatus.CREATED).body(tareaGuardada);
     }
@@ -51,8 +59,14 @@ public class TareaController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminarTarea(@PathVariable Long id){
-        tareaService.deleteTarea(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<String> eliminarTarea(@PathVariable Long id){
+        Optional<Tarea> tarea = tareaService.getTareaById(id);
+        if(tarea.isPresent()){
+            tareaService.deleteTarea(id);
+            return ResponseEntity.ok("La tarea ha sido eliminado con exito");
+        }else{
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Error: la tarea con id: " + id + " no existe");
+        }
     }
  }
